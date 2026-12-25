@@ -1,0 +1,18 @@
+[Unit]
+Description=Gerenciador de Modo de Boot da ISO Live (Texto / Instalador Calamares / XFCE)
+After=systemd-user-sessions.service NetworkManager.service
+Before=getty@tty1.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=0
+StandardInput=tty
+StandardOutput=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+ExecStart=/usr/local/sbin/os-boot-mode.sh
+RemainAfterExit=no
+
+[Install]
+WantedBy=multi-user.target

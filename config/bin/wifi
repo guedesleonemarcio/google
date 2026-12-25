@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# =============================================================================
+# Atalho rápido para configurar Wi-Fi / Rede via interface de texto (nmtui)
+# =============================================================================
+set -euo pipefail
+
+if command -v nmtui >/dev/null 2>&1; then
+    exec nmtui
+else
+    echo "NetworkManager (nmtui) não encontrado."
+    exit 1
+fi

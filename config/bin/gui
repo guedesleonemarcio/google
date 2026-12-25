@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# =============================================================================
+# Comando amigável para iniciar o ambiente gráfico XFCE a partir do Modo Texto
+# Por padrão abre a tela de login e senha do LightDM (exigindo autenticação).
+# Uso: gui          -> abre a tela de login gráfica LightDM (padrão)
+#      gui startx   -> inicia sessão Xorg/XFCE direta pelo usuário já autenticado
+# =============================================================================
+set -euo pipefail
+
+if [ -n "${DISPLAY:-}" ]; then
+    echo "Você já está em uma sessão gráfica (DISPLAY=${DISPLAY})."
+    exit 0
+fi
+
+if [ "${1:-}" = "startx" ] || [ "${1:-}" = "--startx" ]; then
+    if [ ! -f "${HOME}/.xinitrc" ]; then
+        printf '#!/bin/sh\nexec startxfce4\n' > "${HOME}/.xinitrc"
+        chmod 755 "${HOME}/.xinitrc"
+    fi
+    echo "Iniciando ambiente gráfico XFCE via startx..."
+    exec startx
+fi
+
+echo "Iniciando tela de login gráfica (LightDM -> XFCE)..."
+exec sudo systemctl start lightdm.service

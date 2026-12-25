@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# =============================================================================
+# Sessão X11 dedicada ao Instalador Calamares.
+# Funciona tanto após login/senha no LightDM (como usuário opc) quanto via
+# `sudo xinit` a partir do comando `instalar` no modo texto.
+# =============================================================================
+set -u
+
+# Teclado brasileiro ABNT2 na sessão do instalador
+setxkbmap -model abnt2 -layout br -variant abnt2 2>/dev/null || true
+
+# Ativa recursos do VirtualBox Guest Additions (mouse seamless, auto-resize, clipboard)
+if command -v VBoxClient-all >/dev/null 2>&1; then
+    VBoxClient-all 2>/dev/null || true
+fi
+
+# Fundo neutro e gerenciador de janelas leve XFCE (xfwm4) para janelas do Calamares
+xsetroot -solid "#1d2a3a" 2>/dev/null || true
+xfwm4 --compositor=off &
+WM_PID=$!
+
+# Inicia agente PolicyKit para diálogo gráfico de senha ao elevar privilégios
+POLKIT_PID=""
+for agent in \
+    /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 \
+    /usr/lib/x86_64-linux-gnu/xfce-polkit/xfce-polkit \
+    /usr/bin/lxpolkit; do
+    if [ -x "${agent}" ]; then
+        "${agent}" &
+        POLKIT_PID=$!
+        sleep 1
+        break
+    fi
+done
+
+if [ "$(id -u)" -eq 0 ]; then
+    calamares
+else
+    # Usuário autenticado via LightDM: eleva privilégio para executar o Calamares
+    if command -v pkexec >/dev/null 2>&1 && [ -n "${POLKIT_PID}" ]; then
+        pkexec calamares || xfce4-terminal --title="Instalador Calamares (Autenticacao)" -e "sudo calamares"
+    else
+        xfce4-terminal --title="Instalador Calamares (Autenticacao)" -e "sudo calamares"
+    fi
+fi
+
+[ -n "${POLKIT_PID}" ] && kill "${POLKIT_PID}" 2>/dev/null || true
+kill "${WM_PID}" 2>/dev/null || true

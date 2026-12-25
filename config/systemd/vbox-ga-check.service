@@ -1,0 +1,12 @@
+[Unit]
+Description=Verificacao automatica do Oracle VirtualBox Guest Additions no boot
+After=local-fs.target systemd-modules-load.service
+ConditionVirtualization=oracle
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/vbox-ga-check.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

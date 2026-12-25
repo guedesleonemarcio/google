@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# =============================================================================
+# Abre o instalador gráfico Calamares tanto a partir do Modo Texto (TTY)
+# quanto a partir de dentro do ambiente gráfico XFCE.
+# =============================================================================
+set -euo pipefail
+
+if ! command -v calamares >/dev/null 2>&1; then
+    echo "O instalador Calamares não está instalado (sistema provavelmente já instalado no disco)."
+    exit 1
+fi
+
+if [ -n "${DISPLAY:-}" ]; then
+    # Já estamos no XFCE/X11
+    if [ "$(id -u)" -eq 0 ]; then
+        exec calamares
+    else
+        exec sudo -E calamares
+    fi
+else
+    # Estamos no Modo Texto (TTY): inicia sessão X dedicada com Calamares
+    echo "Iniciando sessão gráfica temporária para o Instalador Calamares..."
+    exec sudo xinit /usr/local/bin/calamares-session -- :0 vt1 -keeptty
+fi

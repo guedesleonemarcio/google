@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Instalador Calamares (DebianOPC 13)
+Comment=Inicia o instalador grafico Calamares apos autenticacao no LightDM
+Exec=/usr/local/bin/calamares-session
+Type=Application

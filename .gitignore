@@ -1,0 +1,10 @@
+# Diretórios de build, caches, ISOs e logs (arquivos grandes/temporários)
+work/
+output/
+logs/
+*.iso
+*.sha256
+*.log
+*.swap
+*.state
+*.part

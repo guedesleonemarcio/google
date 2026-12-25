@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# =============================================================================
+# Diagnóstico rápido de GPU (AMD Radeon RX 580 8GB VRAM / VirtualBox)
+# Funciona tanto no Modo Texto quanto no terminal do XFCE.
+# =============================================================================
+set -u
+
+echo "==================================================================="
+echo "  Diagnóstico de Vídeo / GPU - DebianOPC 13 (Trixie)"
+echo "==================================================================="
+
+echo ""
+echo "[1] Placas de vídeo detectadas (PCI):"
+lspci -nnk | grep -A3 -iE 'VGA|3D|Display' || echo "  (lspci indisponível)"
+
+echo ""
+echo "[2] Módulo de vídeo carregado no kernel:"
+lsmod | grep -E '^(amdgpu|radeon|vmwgfx|vboxvideo)\b' || echo "  Nenhum módulo DRM específico encontrado em lsmod."
+
+echo ""
+echo "[3] Memória de Vídeo (VRAM) reportada pelo driver DRM (amdgpu):"
+FOUND_VRAM=false
+for card_dev in /sys/class/drm/card[0-9]*/device; do
+    if [ -r "${card_dev}/mem_info_vram_total" ]; then
+        FOUND_VRAM=true
+        vram_total_b="$(cat "${card_dev}/mem_info_vram_total")"
+        vram_used_b="$(cat "${card_dev}/mem_info_vram_used" 2>/dev/null || echo 0)"
+        vram_total_mb="$((vram_total_b / 1024 / 1024))"
+        vram_used_mb="$((vram_used_b / 1024 / 1024))"
+        card_name="$(basename "$(dirname "${card_dev}")")"
+        echo "  ${card_name}: VRAM Total = ${vram_total_mb} MB | Em uso = ${vram_used_mb} MB"
+    fi
+done
+if [ "${FOUND_VRAM}" = false ]; then
+    echo "  (VRAM dedicada via sysfs amdgpu não presente — provável GPU virtual VirtualBox)"
+fi
+
+echo ""
+echo "[4] Firmwares Polaris (RX 580) instalados em /lib/firmware/amdgpu:"
+if ls /lib/firmware/amdgpu/polaris10_* >/dev/null 2>&1; then
+    echo "  OK: $(ls /lib/firmware/amdgpu/polaris10_* | wc -l) arquivos polaris10_*.bin presentes."
+else
+    echo "  AVISO: Firmwares polaris10 não encontrados em /lib/firmware/amdgpu."
+fi
+
+if command -v sensors >/dev/null 2>&1; then
+    echo ""
+    echo "[5] Temperatura e Ventoinha (lm-sensors):"
+    sensors 2>/dev/null | grep -A8 -i 'amdgpu' || echo "  (Sensor amdgpu não ativo neste hardware/VM)"
+fi
+
+if [ -n "${DISPLAY:-}" ]; then
+    if command -v glxinfo >/dev/null 2>&1; then
+        echo ""
+        echo "[6] OpenGL (Mesa / glxinfo):"
+        glxinfo -B 2>/dev/null | grep -E 'OpenGL vendor|OpenGL renderer|OpenGL version|Video memory' || true
+    fi
+    if command -v vulkaninfo >/dev/null 2>&1; then
+        echo ""
+        echo "[7] Vulkan (RADV / vulkaninfo):"
+        vulkaninfo --summary 2>/dev/null | grep -E 'deviceName|driverName|driverInfo|apiVersion' || true
+    fi
+    if command -v vainfo >/dev/null 2>&1; then
+        echo ""
+        echo "[8] Aceleração de Vídeo por Hardware (VAAPI):"
+        vainfo 2>/dev/null | head -n 12 || true
+    fi
+else
+    echo ""
+    echo "[Dica] Para ver OpenGL/Vulkan/VAAPI completos, rode 'gpu-info' dentro do XFCE (comando: gui)."
+    echo "[Dica] Para monitorar uso da RX 580 e dos 8GB de VRAM em tempo real, use: sudo radeontop"
+fi
+echo "==================================================================="
